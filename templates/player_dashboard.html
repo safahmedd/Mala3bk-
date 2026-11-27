@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Player Dashboard - Sports Explorer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .dashboard-bg {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .sport-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            transform: translateY(0);
+        }
+
+        .sport-card:hover {
+            transform: translateY(-12px) scale(1.02);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.15);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        .search-container {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Enhanced Toast Notification */
+        #toast {
+            position: fixed;
+            top: 30px;
+            right: 30px;
+            z-index: 10000;
+            opacity: 0;
+            transform: translateX(100%);
+            transition: all 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            max-width: 400px;
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        #toast.show {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        /* Modal Enhancements */
+        #bookingModal {
+            backdrop-filter: blur(8px);
+            background: rgba(0, 0, 0, 0.6);
+        }
+
+        .modal-content {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.25);
+        }
+
+        /* Availability Table Styling */
+        .availability-table {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(10px);
+            border-radius: 12px;
+            border: 1px solid rgba(0, 0, 0, 0.1);
+        }
+
+        .time-slot {
+            transition: all 0.3s ease;
+            border-radius: 8px;
+            font-weight: 600;
+        }
+
+        .time-slot.available:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .time-slot.booked {
+            background: linear-gradient(135deg, #fee2e2, #fecaca);
+            color: #dc2626;
+            cursor: not-allowed;
+        }
+
+        .time-slot.selected {
+            background: linear-gradient(135deg, #dbeafe, #bfdbfe);
+            color: #1d4ed8;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        /* Button Enhancements */
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.6);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(240, 147, 251, 0.4);
+        }
+
+        .btn-secondary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(240, 147, 251, 0.6);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.5);
+        }
+
+        /* Loading Animation */
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top-color: #fff;
+            animation: spin 1s ease-in-out infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        /* Floating Action Elements */
+        .floating-card {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <header class="bg-gray-800 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold">
+                Mal<span class="text-red-500">3abak</span> Player
+            </h1>
+            <nav>
+                <a href="{{ url_for('messages') }}" class="bg-blue-600 px-4 py-2 rounded-lg hover:bg-blue-700 transition duration-300 mr-4">
+                    Messages
+                </a>
+                <a href="{{ url_for('logout') }}" class="bg-red-600 px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300">
+                    Log Out
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="dashboard-bg min-h-screen">
+        <div class="container mx-auto px-6 py-16">
+            <!-- Hero Section -->
+            <div class="text-center mb-16">
+                <h1 class="text-6xl font-black text-gray-800 mb-4">
+                    Discover Your <span class="bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">Passion</span>
+                </h1>
+                <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                    Explore world-class sports facilities and book your perfect training session with professional coaches.
+                </p>
+
+                <!-- Enhanced Search Bar -->
+                <div class="max-w-2xl mx-auto mb-12">
+                    <div class="search-container rounded-2xl p-2">
+                        <div class="relative">
+                            <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-lg"></i>
+                            <input type="text" id="searchBar" oninput="filterSports()"
+                                   placeholder="🔍 Search for sports, facilities, or programs..."
+                                   class="w-full pl-12 pr-4 py-4 text-lg rounded-xl border-0 focus:ring-4 focus:ring-purple-300 outline-none bg-transparent">
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-16">
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 text-center shadow-xl floating-card">
+                    <div class="w-16 h-16 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-dumbbell text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-800">{{ sports|length }}</h3>
+                    <p class="text-gray-600">Sports Facilities</p>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 text-center shadow-xl floating-card" style="animation-delay: 1s;">
+                    <div class="w-16 h-16 bg-gradient-to-r from-green-500 to-teal-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-calendar-check text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-800">24/7</h3>
+                    <p class="text-gray-600">Booking Available</p>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 text-center shadow-xl floating-card" style="animation-delay: 2s;">
+                    <div class="w-16 h-16 bg-gradient-to-r from-orange-500 to-red-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-user-graduate text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-800">Expert</h3>
+                    <p class="text-gray-600">Professional Coaches</p>
+                </div>
+                <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 text-center shadow-xl floating-card" style="animation-delay: 3s;">
+                    <div class="w-16 h-16 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-star text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-3xl font-bold text-gray-800">Premium</h3>
+                    <p class="text-gray-600">Quality Experience</p>
+                </div>
+            </div>
+
+            <!-- Sports Grid -->
+            <div id="sportsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                {% for sport in sports %}
+                <div class="sport-card rounded-2xl overflow-hidden shadow-2xl floating-card" data-name="{{ sport.name }}" data-description="{{ sport.description }}" style="animation-delay: {{ loop.index * 0.1 }}s;">
+                    <!-- Image Container -->
+                    <div class="relative overflow-hidden">
+                        <img src="{% if sport.image_filename %}{{ url_for('uploaded_file', filename=sport.image_filename) }}{% else %}https://placehold.co/400x250/e5e7eb/6b7280?text=No+Image{% endif %}"
+                             alt="{{ sport.name }}"
+                             class="w-full h-56 object-cover transition-transform duration-500"
+                             onerror="this.src='https://placehold.co/400x250/e5e7eb/6b7280?text=No+Image'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                        <div class="absolute top-4 right-4 bg-white/90 backdrop-blur-sm rounded-full px-3 py-1">
+                            <span class="text-sm font-bold text-gray-800">${{ sport.price }}/hr</span>
+                        </div>
+                    </div>
+
+                    <!-- Content -->
+                    <div class="p-6">
+                        <h3 class="text-2xl font-bold text-gray-800 mb-3">{{ sport.name }}</h3>
+                        <p class="text-gray-600 mb-6 line-clamp-3">{{ sport.description }}</p>
+
+                        <!-- Action Buttons -->
+                        <div class="flex gap-3">
+                            <button onclick="openCoachSelectionModal({{ sport.id }}, '{{ sport.name }}')"
+                                    class="flex-1 btn-secondary flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all duration-300">
+                                <i class="fas fa-user-graduate"></i>
+                                <span>Request Coach</span>
+                            </button>
+                            <button onclick="openBookingModal({{ sport.id }}, '{{ sport.name }}', {{ sport.price }})"
+                                    class="flex-1 btn-primary flex items-center justify-center gap-2 py-3 px-4 rounded-xl font-semibold transition-all duration-300">
+                                <i class="fas fa-calendar-plus"></i>
+                                <span>Book Now</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden text-center py-16">
+                <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <i class="fas fa-search text-4xl text-gray-400"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-700 mb-2">No Sports Found</h3>
+                <p class="text-gray-500">Try adjusting your search terms</p>
+            </div>
+
+            <!-- My Bookings Section -->
+            <div class="mt-16">
+                <h2 class="text-4xl font-black text-gray-800 mb-8 text-center">
+                    My <span class="bg-gradient-to-r from-green-600 to-blue-600 bg-clip-text text-transparent">Bookings</span>
+                </h2>
+
+                {% if bookings %}
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {% for booking in bookings %}
+                    {% set sport = sports | selectattr('id', 'equalto', booking.sport_id) | list | first %}
+                    <div class="bg-white/80 backdrop-blur-sm rounded-2xl overflow-hidden shadow-2xl floating-card">
+                        <div class="relative">
+                            <img src="{% if sport.image_filename %}{{ url_for('uploaded_file', filename=sport.image_filename) }}{% else %}https://placehold.co/400x250/e5e7eb/6b7280?text=No+Image{% endif %}"
+                                 alt="{{ sport.name }}"
+                                 class="w-full h-48 object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent"></div>
+                            <div class="absolute top-4 right-4">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold
+                                    {% if booking.status == 'confirmed' %}bg-yellow-100 text-yellow-800{% elif booking.status == 'completed' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ booking.status.title() }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">{{ sport.name }}</h3>
+                            <div class="space-y-2 text-sm text-gray-600 mb-4">
+                                <p><i class="fas fa-calendar mr-2"></i>{{ booking.day }} at {{ booking.time }}</p>
+                                <p><i class="fas fa-clock mr-2"></i>{{ booking.hours }} hour(s)</p>
+                                <p><i class="fas fa-dollar-sign mr-2"></i>${{ "%.2f"|format(booking.total_cost) }}</p>
+                                <p><i class="fas fa-calendar-alt mr-2"></i>Booked on {{ booking.created_at.strftime('%Y-%m-%d') }}</p>
+                            </div>
+
+                            {% if booking.status == 'completed' and booking.id not in rated_booking_ids %}
+                            <!-- Rating Form -->
+                            <form action="{{ url_for('rate_coach', booking_id=booking.id) }}" method="POST" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Rate your coach (1-5 stars)</label>
+                                    <div class="flex space-x-1">
+                                        {% for i in range(1, 6) %}
+                                        <input type="radio" id="rating{{ booking.id }}-{{ i }}" name="rating" value="{{ i }}" required class="sr-only peer">
+                                        <label for="rating{{ booking.id }}-{{ i }}" class="cursor-pointer text-gray-300 hover:text-yellow-400 peer-checked:text-yellow-400">
+                                            <i class="fas fa-star text-lg"></i>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="review{{ booking.id }}" class="block text-sm font-medium text-gray-700 mb-2">Review (optional)</label>
+                                    <textarea id="review{{ booking.id }}" name="review" rows="3" placeholder="Share your experience..."
+                                              class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-blue-300 focus:border-blue-400 outline-none transition-all"></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-gradient-to-r from-yellow-500 to-orange-500 text-white py-2 px-4 rounded-xl font-semibold hover:from-yellow-600 hover:to-orange-600 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                    <i class="fas fa-star mr-2"></i>Submit Rating
+                                </button>
+                            </form>
+                            {% elif booking.status == 'completed' and booking.id in rated_booking_ids %}
+                            <div class="text-center py-4">
+                                <div class="flex items-center justify-center mb-2">
+                                    {% set rating = ratings_dict[booking.id] %}
+                                    {% for i in range(1, 6) %}
+                                    <i class="fas fa-star text-yellow-400 {% if i > rating.rating %}text-gray-300{% endif %}"></i>
+                                    {% endfor %}
+                                </div>
+                                <p class="text-sm text-gray-600">Rated {{ rating.rating }} star(s)</p>
+                            </div>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <p class="text-gray-500 text-sm">Waiting for session completion...</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="text-center py-16">
+                    <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-calendar-times text-4xl text-gray-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-700 mb-2">No Bookings Yet</h3>
+                    <p class="text-gray-500">Start by booking your first sports session!</p>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Completed Coaching Sessions for Review -->
+            {% if completed_coaching %}
+            <div class="mt-16">
+                <h2 class="text-4xl font-black text-gray-800 mb-8 text-center">
+                    Review Your <span class="bg-gradient-to-r from-green-600 to-teal-600 bg-clip-text text-transparent">Completed Coaching Sessions</span>
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+                    {% for session in completed_coaching %}
+                    {% set coach_id = session.coach_id %}
+                    <div class="bg-white/80 backdrop-blur-sm rounded-2xl overflow-hidden shadow-2xl floating-card">
+                        <div class="relative">
+                            <div class="w-full h-32 bg-gradient-to-r from-green-400 to-teal-500 flex items-center justify-center">
+                                <i class="fas fa-user-graduate text-4xl text-white"></i>
+                            </div>
+                            <div class="absolute top-4 right-4">
+                                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-green-100 text-green-800">
+                                    Completed
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="p-6">
+                            <h3 class="text-xl font-bold text-gray-800 mb-2">{{ session.coach_name }}</h3>
+                            <div class="space-y-2 text-sm text-gray-600 mb-4">
+                                <p><i class="fas fa-dumbbell mr-2 text-blue-500"></i>{{ session.sport_name }}</p>
+                                <p><i class="fas fa-calendar mr-2 text-green-500"></i>{{ session.requested_date }}</p>
+                                <p><i class="fas fa-clock mr-2 text-purple-500"></i>{{ session.requested_time }} ({{ session.requested_hours }}h)</p>
+                                <p><i class="fas fa-calendar-check mr-2 text-orange-500"></i>Completed on {{ session.updated_at.strftime('%Y-%m-%d') }}</p>
+                            </div>
+
+                            {% if coach_id and coach_id not in reviewed_coaching_ids %}
+                            <!-- Coaching Review Form -->
+                            <form action="{{ url_for('review_coaching', request_id=session.id) }}" method="POST" class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Rate your coach (1-5 stars)</label>
+                                    <div class="flex space-x-1">
+                                        {% for i in range(1, 6) %}
+                                        <input type="radio" id="coaching-rating{{ session.id }}-{{ i }}" name="rating" value="{{ i }}" required class="sr-only peer">
+                                        <label for="coaching-rating{{ session.id }}-{{ i }}" class="cursor-pointer text-gray-300 hover:text-yellow-400 peer-checked:text-yellow-400">
+                                            <i class="fas fa-star text-lg"></i>
+                                        </label>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                                <div>
+                                    <label for="coaching-review{{ session.id }}" class="block text-sm font-medium text-gray-700 mb-2">Review your coaching experience (optional)</label>
+                                    <textarea id="coaching-review{{ session.id }}" name="review" rows="3" placeholder="Share your experience with this coaching session..."
+                                              class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-300 focus:border-green-400 outline-none transition-all"></textarea>
+                                </div>
+                                <button type="submit" class="w-full bg-gradient-to-r from-green-500 to-teal-500 text-white py-2 px-4 rounded-xl font-semibold hover:from-green-600 hover:to-teal-600 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                    <i class="fas fa-star mr-2"></i>Submit Review
+                                </button>
+                            </form>
+                            {% else %}
+                            <div class="text-center py-4">
+                                <div class="flex items-center justify-center mb-2">
+                                    <i class="fas fa-check-circle text-green-500 text-2xl"></i>
+                                </div>
+                                <p class="text-sm text-gray-600">Review submitted</p>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </main>
+
+    <div id="toast" class="p-4 bg-green-500 text-white rounded-lg shadow-xl hidden">
+        <p class="font-semibold">Request Sent!</p>
+        <p class="text-sm">Your coaching request has been logged. We will contact you soon.</p>
+    </div>
+
+    <!-- Enhanced Booking Modal -->
+    <div id="bookingModal" class="fixed inset-0 flex items-center justify-center z-[100] hidden" style="backdrop-filter: blur(8px); background: rgba(0, 0, 0, 0.7);">
+        <div class="modal-content relative w-full max-w-6xl mx-4 max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="modalContent">
+            <!-- Close Button -->
+            <button onclick="closeBookingModal()"
+                    class="absolute top-6 right-6 z-10 w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-white/30 transition-all duration-200">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <!-- Header -->
+            <div class="relative bg-gradient-to-r from-purple-600 to-pink-600 rounded-t-3xl p-8 text-white">
+                <div class="text-center">
+                    <i class="fas fa-calendar-alt text-4xl mb-4 opacity-90"></i>
+                    <h2 class="text-4xl font-bold mb-2" id="bookingTitle">Book [Sport Name] Facility</h2>
+                    <p class="text-lg opacity-90">Choose your preferred time slot and duration</p>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-8">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Availability Calendar -->
+                    <div class="lg:col-span-2">
+                        <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl">
+                            <div class="flex items-center gap-3 mb-6">
+                                <i class="fas fa-clock text-2xl text-purple-600"></i>
+                                <div>
+                                    <h3 class="text-xl font-bold text-gray-800">Select Date & Time</h3>
+                                    <p class="text-gray-600">Choose your preferred slot from the availability calendar</p>
+                                </div>
+                            </div>
+
+                            <!-- Legend -->
+                            <div class="flex flex-wrap gap-4 mb-6">
+                                <div class="flex items-center gap-2">
+                                    <div class="w-4 h-4 bg-gradient-to-r from-green-400 to-green-500 rounded"></div>
+                                    <span class="text-sm font-medium text-gray-700">Available</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-4 h-4 bg-gradient-to-r from-red-400 to-red-500 rounded"></div>
+                                    <span class="text-sm font-medium text-gray-700">Booked</span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <div class="w-4 h-4 bg-gradient-to-r from-blue-400 to-blue-500 rounded animate-pulse"></div>
+                                    <span class="text-sm font-medium text-gray-700">Selected</span>
+                                </div>
+                            </div>
+
+                            <!-- Availability Table -->
+                            <div class="availability-table overflow-x-auto">
+                                <table class="min-w-full">
+                                    <thead>
+                                        <tr class="border-b border-gray-200">
+                                            <th class="p-4 text-left font-bold text-gray-800">Time</th>
+                                            <th class="p-4 text-center font-bold text-gray-800">Mon</th>
+                                            <th class="p-4 text-center font-bold text-gray-800">Tue</th>
+                                            <th class="p-4 text-center font-bold text-gray-800">Wed</th>
+                                            <th class="p-4 text-center font-bold text-gray-800">Thu</th>
+                                            <th class="p-4 text-center font-bold text-gray-800">Fri</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="scheduleBody">
+                                        <!-- Availability data will be populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Booking Summary -->
+                    <div class="lg:col-span-1">
+                        <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl sticky top-4">
+                            <div class="flex items-center gap-3 mb-6">
+                                <i class="fas fa-receipt text-2xl text-green-600"></i>
+                                <h3 class="text-xl font-bold text-gray-800">Booking Summary</h3>
+                            </div>
+
+                            <!-- Selected Slot Display -->
+                            <div id="selectedSlot" class="hidden mb-6 p-4 bg-gradient-to-r from-blue-50 to-purple-50 rounded-xl border-2 border-blue-200">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <i class="fas fa-check-circle text-green-600"></i>
+                                    <span class="font-bold text-gray-800">Selected Slot</span>
+                                </div>
+                                <p class="text-blue-700 font-medium" id="selectedSlotText"></p>
+                            </div>
+
+                            <!-- Validation Message -->
+                            <div id="validationMessage" class="hidden mb-6 p-4 bg-red-50 rounded-xl border border-red-200">
+                                <div class="flex items-center gap-3">
+                                    <i class="fas fa-exclamation-triangle text-red-600"></i>
+                                    <p class="text-red-700 font-medium" id="validationText"></p>
+                                </div>
+                            </div>
+
+                            <!-- Pricing Details -->
+                            <div class="space-y-4 mb-6">
+                                <div class="flex justify-between items-center p-3 bg-gray-50 rounded-lg">
+                                    <span class="text-gray-600">Price per hour</span>
+                                    <span class="font-bold text-gray-800">$<span id="hourlyPrice">50</span></span>
+                                </div>
+
+                                <div class="p-3 bg-purple-50 rounded-lg">
+                                    <label class="block text-sm font-medium text-gray-700 mb-3">Duration</label>
+                                    <input type="range" id="hoursInput" min="1" max="5" value="1" oninput="updateSummary()"
+                                           class="w-full h-2 bg-purple-200 rounded-lg appearance-none cursor-pointer">
+                                    <div class="flex justify-between text-sm text-gray-600 mt-2">
+                                        <span>1h</span>
+                                        <span class="font-bold text-purple-600"><span id="hoursValue">1</span> hour(s)</span>
+                                        <span>5h</span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Total Cost -->
+                            <div class="bg-gradient-to-r from-green-50 to-emerald-50 p-6 rounded-2xl border-2 border-green-200 mb-6">
+                                <div class="flex items-center gap-3 mb-3">
+                                    <i class="fas fa-calculator text-2xl text-green-600"></i>
+                                    <h4 class="text-lg font-bold text-gray-800">Total Cost</h4>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-3xl font-black text-green-600">$<span id="totalCost">50</span></p>
+                                    <p class="text-sm text-gray-600">Including all fees</p>
+                                </div>
+                            </div>
+
+                            <!-- Action Button -->
+                            <button onclick="confirmBooking()" id="confirmBookingBtn" disabled
+                                    class="w-full py-4 px-6 rounded-2xl font-bold text-lg transition-all duration-300 shadow-xl disabled:opacity-50 disabled:cursor-not-allowed bg-gradient-to-r from-gray-400 to-gray-500 text-white">
+                                <i class="fas fa-spinner fa-spin loading mr-2 hidden"></i>
+                                <span id="buttonText">Select a time slot first</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Coach Selection Modal -->
+    <div id="coachModal" class="fixed inset-0 flex items-center justify-center z-[100] hidden" style="backdrop-filter: blur(8px); background: rgba(0, 0, 0, 0.7);">
+        <div class="modal-content relative w-full max-w-4xl mx-4 max-h-[90vh] overflow-y-auto rounded-3xl shadow-2xl transform transition-all duration-300 scale-95 opacity-0" id="coachModalContent">
+            <!-- Close Button -->
+            <button onclick="closeCoachModal()"
+                    class="absolute top-6 right-6 z-10 w-12 h-12 bg-white/20 backdrop-blur-sm rounded-full flex items-center justify-center text-white hover:bg-white/30 transition-all duration-200">
+                <i class="fas fa-times text-xl"></i>
+            </button>
+
+            <!-- Header -->
+            <div class="relative bg-gradient-to-r from-purple-600 to-pink-600 rounded-t-3xl p-8 text-white">
+                <div class="text-center">
+                    <i class="fas fa-user-graduate text-4xl mb-4 opacity-90"></i>
+                    <h2 class="text-4xl font-bold mb-2" id="coachModalTitle">Choose Your Coach</h2>
+                    <p class="text-lg opacity-90">Select from our expert coaches specialized in this sport</p>
+                </div>
+            </div>
+
+            <!-- Content -->
+            <div class="p-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="coachesContainer">
+                    <!-- Coaches will be loaded here -->
+                </div>
+
+                <!-- Scheduling Container -->
+                <div id="schedulingContainer" class="hidden">
+                    <button onclick="backToCoaches()" class="mb-6 flex items-center gap-2 text-purple-600 hover:text-purple-800 transition-colors">
+                        <i class="fas fa-arrow-left"></i>
+                        <span>Back to Coaches</span>
+                    </button>
+
+                    <div class="max-w-md mx-auto">
+                        <div class="bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl">
+                            <div class="flex items-center gap-3 mb-6">
+                                <i class="fas fa-calendar-alt text-2xl text-green-600"></i>
+                                <h3 class="text-xl font-bold text-gray-800">Schedule Your Session</h3>
+                            </div>
+
+                            <div class="space-y-4">
+                                <div>
+                                    <label for="sessionDate" class="block text-sm font-medium text-gray-700 mb-2">
+                                        Preferred Date
+                                    </label>
+                                    <select id="sessionDate" required class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-300 focus:border-green-400 outline-none transition-all">
+                                        <option value="">Select a day</option>
+                                        <option value="Monday">Monday</option>
+                                        <option value="Tuesday">Tuesday</option>
+                                        <option value="Wednesday">Wednesday</option>
+                                        <option value="Thursday">Thursday</option>
+                                        <option value="Friday">Friday</option>
+                                        <option value="Saturday">Saturday</option>
+                                        <option value="Sunday">Sunday</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="sessionTime" class="block text-sm font-medium text-gray-700 mb-2">
+                                        Preferred Time
+                                    </label>
+                                    <select id="sessionTime" required class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-300 focus:border-green-400 outline-none transition-all">
+                                        <option value="">Select a time</option>
+                                        <option value="9:00 AM">9:00 AM</option>
+                                        <option value="10:00 AM">10:00 AM</option>
+                                        <option value="11:00 AM">11:00 AM</option>
+                                        <option value="12:00 PM">12:00 PM</option>
+                                        <option value="1:00 PM">1:00 PM</option>
+                                        <option value="2:00 PM">2:00 PM</option>
+                                        <option value="3:00 PM">3:00 PM</option>
+                                        <option value="4:00 PM">4:00 PM</option>
+                                        <option value="5:00 PM">5:00 PM</option>
+                                        <option value="6:00 PM">6:00 PM</option>
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label for="sessionHours" class="block text-sm font-medium text-gray-700 mb-2">
+                                        Session Duration (hours)
+                                    </label>
+                                    <select id="sessionHours" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-green-300 focus:border-green-400 outline-none transition-all">
+                                        <option value="1">1 hour</option>
+                                        <option value="2">2 hours</option>
+                                        <option value="3">3 hours</option>
+                                        <option value="4">4 hours</option>
+                                        <option value="5">5 hours</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="mt-6">
+                                <button onclick="submitCoachingRequest()" id="submitRequestBtn"
+                                        class="w-full bg-gradient-to-r from-green-500 to-blue-600 text-white py-3 px-6 rounded-xl font-semibold hover:from-green-600 hover:to-blue-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                    <i class="fas fa-paper-plane mr-2"></i>Submit Coaching Request
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- No Coaches Message -->
+                <div id="noCoachesMessage" class="hidden text-center py-12">
+                    <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-user-slash text-4xl text-gray-400"></i>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-700 mb-2">No Coaches Available</h3>
+                    <p class="text-gray-500">There are no coaches currently specialized in this sport.</p>
+                    <p class="text-gray-500 mt-2">Please check back later or contact our administrators.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedBooking = { day: null, time: null, price: 0, sportName: '', sportId: null };
+        let availabilityData = [
+            { time: "9:00 AM", slots: [0, 1, 0, 0, 1] },
+            { time: "11:00 AM", slots: [1, 0, 0, 1, 0] },
+            { time: "1:00 PM", slots: [0, 0, 1, 0, 0] },
+            { time: "3:00 PM", slots: [0, 1, 0, 0, 1] },
+            { time: "5:00 PM", slots: [1, 0, 1, 1, 0] },
+        ];
+
+        function renderSportsCards(data) {
+            const container = document.getElementById('sportsContainer');
+            if (data.length === 0) {
+                container.innerHTML = '<p class="text-xl text-gray-500 text-center col-span-full">No sports found matching your search.</p>';
+                return;
+            }
+            // Cards are already rendered via Jinja, filtering is done via JS on existing DOM
+        }
+
+        function filterSports() {
+            const searchTerm = document.getElementById('searchBar').value.toLowerCase();
+            const cards = document.querySelectorAll('.sport-card');
+
+            cards.forEach(card => {
+                const name = card.dataset.name.toLowerCase();
+                const description = card.dataset.description.toLowerCase();
+                if (name.includes(searchTerm) || description.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function requestCoaching(sportId, sportName) {
+            // Show loading state on the button
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span class="ml-2">Sending...</span>';
+            button.disabled = true;
+
+            fetch(`/request_coaching/${sportId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Reset button
+                button.innerHTML = originalText;
+                button.disabled = false;
+
+                // Show success alert
+                showAlert('success', 'Coaching Request Submitted!', `Your coaching request for ${sportName} has been successfully submitted. Our team will review it and contact you within 24-48 hours.`);
+
+                // Add visual feedback to the card
+                const card = button.closest('.sport-card');
+                card.style.transform = 'scale(0.98)';
+                setTimeout(() => {
+                    card.style.transform = '';
+                }, 200);
+            })
+            .catch(error => {
+                // Reset button
+                button.innerHTML = originalText;
+                button.disabled = false;
+
+                // Show error alert
+                showAlert('error', 'Request Failed', 'There was an error submitting your coaching request. Please try again.');
+                console.error('Coaching request error:', error);
+            });
+        }
+
+        function showAlert(type, title, message) {
+            const toast = document.getElementById('toast');
+
+            // Set colors based on type
+            if (type === 'success') {
+                toast.className = 'fixed top-6 right-6 z-50 p-6 rounded-2xl shadow-2xl max-w-md transform transition-all duration-500 bg-gradient-to-r from-green-500 to-emerald-600 text-white border border-green-400';
+            } else if (type === 'error') {
+                toast.className = 'fixed top-6 right-6 z-50 p-6 rounded-2xl shadow-2xl max-w-md transform transition-all duration-500 bg-gradient-to-r from-red-500 to-pink-600 text-white border border-red-400';
+            } else {
+                toast.className = 'fixed top-6 right-6 z-50 p-6 rounded-2xl shadow-2xl max-w-md transform transition-all duration-500 bg-gradient-to-r from-blue-500 to-purple-600 text-white border border-blue-400';
+            }
+
+            toast.innerHTML = `
+                <div class="flex items-start gap-4">
+                    <div class="flex-shrink-0">
+                        ${type === 'success' ? '<i class="fas fa-check-circle text-2xl"></i>' :
+                          type === 'error' ? '<i class="fas fa-exclamation-triangle text-2xl"></i>' :
+                          '<i class="fas fa-info-circle text-2xl"></i>'}
+                    </div>
+                    <div class="flex-1">
+                        <h4 class="font-bold text-lg mb-1">${title}</h4>
+                        <p class="text-sm opacity-90 leading-relaxed">${message}</p>
+                    </div>
+                    <button onclick="closeAlert()" class="flex-shrink-0 hover:bg-white/20 rounded-full p-1 transition-colors">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+
+            // Animate in
+            toast.style.transform = 'translateX(120%)';
+            toast.style.opacity = '0';
+            setTimeout(() => {
+                toast.style.transform = 'translateX(0)';
+                toast.style.opacity = '1';
+            }, 100);
+
+            // Auto close after 5 seconds
+            setTimeout(() => {
+                closeAlert();
+            }, 5000);
+        }
+
+        function closeAlert() {
+            const toast = document.getElementById('toast');
+            toast.style.transform = 'translateX(120%)';
+            toast.style.opacity = '0';
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 500);
+        }
+
+        function openCoachSelectionModal(sportId, sportName) {
+            document.getElementById('coachModalTitle').textContent = `Choose Your ${sportName} Coach`;
+
+            // Load coaches for this sport
+            loadCoachesForSport(sportId, sportName);
+
+            // Animate modal opening
+            const modal = document.getElementById('coachModal');
+            const modalContent = document.getElementById('coachModalContent');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.style.transform = 'scale(1)';
+                modalContent.style.opacity = '1';
+            }, 10);
+        }
+
+        function closeCoachModal() {
+            const modal = document.getElementById('coachModal');
+            const modalContent = document.getElementById('coachModalContent');
+            modalContent.style.transform = 'scale(0.95)';
+            modalContent.style.opacity = '0';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        function loadCoachesForSport(sportId, sportName) {
+            const coachesContainer = document.getElementById('coachesContainer');
+            const noCoachesMessage = document.getElementById('noCoachesMessage');
+
+            // Show loading
+            coachesContainer.innerHTML = '<div class="text-center py-8"><i class="fas fa-spinner fa-spin text-2xl text-purple-600"></i><p class="mt-2 text-gray-600">Loading coaches...</p></div>';
+
+            fetch(`/api/coaches/${encodeURIComponent(sportName)}`)
+                .then(response => response.json())
+                .then(coaches => {
+                    if (coaches.length === 0) {
+                        coachesContainer.innerHTML = '';
+                        noCoachesMessage.classList.remove('hidden');
+                        return;
+                    }
+
+                    noCoachesMessage.classList.add('hidden');
+                    coachesContainer.innerHTML = '';
+
+                    coaches.forEach(coach => {
+                        const coachCard = document.createElement('div');
+                        coachCard.className = 'bg-white/80 backdrop-blur-sm rounded-2xl p-6 shadow-xl hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2';
+                        coachCard.innerHTML = `
+                            <div class="text-center mb-4">
+                                <img src="${coach.image}" alt="${coach.name}" class="w-20 h-20 rounded-full mx-auto mb-3 object-cover border-4 border-gradient-to-r from-purple-400 to-pink-400">
+                                <h3 class="text-xl font-bold text-gray-800">${coach.name}</h3>
+                                <p class="text-purple-600 font-semibold">${coach.bio.split(' ')[1]} Coach</p>
+                            </div>
+
+                            <div class="space-y-3 mb-6">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Experience:</span>
+                                    <span class="font-semibold text-gray-800">${coach.experience}</span>
+                                </div>
+                                <div class="flex justify-between items-center">
+                                    <span class="text-gray-600">Rating:</span>
+                                    <div class="flex items-center">
+                                        <span class="font-semibold text-gray-800 mr-1">${coach.rating}</span>
+                                        <i class="fas fa-star text-yellow-400"></i>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <p class="text-gray-600 text-sm mb-6 leading-relaxed">${coach.bio}</p>
+
+                            <button onclick="requestSpecificCoach(${coach.id}, '${coach.name}', ${sportId}, '${sportName}')"
+                                    class="w-full bg-gradient-to-r from-purple-500 to-pink-500 text-white py-3 px-6 rounded-xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                                <i class="fas fa-handshake mr-2"></i>Request This Coach
+                            </button>
+                        `;
+                        coachesContainer.appendChild(coachCard);
+                    });
+                })
+                .catch(error => {
+                    console.error('Error loading coaches:', error);
+                    coachesContainer.innerHTML = '<div class="text-center py-8"><p class="text-red-600">Error loading coaches. Please try again.</p></div>';
+                });
+        }
+
+        let selectedCoach = null;
+
+        function requestSpecificCoach(coachId, coachName, sportId, sportName) {
+            selectedCoach = { id: coachId, name: coachName, sportId: sportId, sportName: sportName };
+
+            // Hide coach selection and show scheduling
+            document.getElementById('coachesContainer').style.display = 'none';
+            document.getElementById('schedulingContainer').style.display = 'block';
+            document.getElementById('coachModalTitle').textContent = `Schedule Session with ${coachName}`;
+        }
+
+        function submitCoachingRequest() {
+            if (!selectedCoach) return;
+
+            const date = document.getElementById('sessionDate').value;
+            const time = document.getElementById('sessionTime').value;
+            const hours = document.getElementById('sessionHours').value;
+
+            if (!date || !time) {
+                showAlert('error', 'Missing Information', 'Please select both date and time for your session.');
+                return;
+            }
+
+            // Show loading
+            const submitBtn = document.getElementById('submitRequestBtn');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span class="ml-2">Submitting...</span>';
+            submitBtn.disabled = true;
+
+            fetch(`/request_coaching/${selectedCoach.sportId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    coach_id: selectedCoach.id,
+                    date: date,
+                    time: time,
+                    hours: parseInt(hours)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                // Reset button
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+
+                if (data.success) {
+                    // Close modal
+                    closeCoachModal();
+                    // Reset modal state
+                    document.getElementById('coachesContainer').style.display = 'block';
+                    document.getElementById('schedulingContainer').style.display = 'none';
+                    document.getElementById('coachModalTitle').textContent = 'Choose Your Coach';
+
+                    // Show success alert
+                    showAlert('success', 'Coaching Request Submitted!', data.message);
+                } else {
+                    showAlert('error', 'Request Failed', data.message);
+                }
+            })
+            .catch(error => {
+                // Reset button
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+
+                // Show error alert
+                showAlert('error', 'Request Failed',
+                    'There was an error submitting your coaching request. Please try again.');
+                console.error('Coaching request error:', error);
+            });
+        }
+
+        function backToCoaches() {
+            document.getElementById('coachesContainer').style.display = 'block';
+            document.getElementById('schedulingContainer').style.display = 'none';
+            document.getElementById('coachModalTitle').textContent = 'Choose Your Coach';
+            selectedCoach = null;
+        }
+
+        function openBookingModal(sportId, sportName, price) {
+            document.getElementById('bookingTitle').textContent = `Book ${sportName} Facility`;
+            document.getElementById('hourlyPrice').textContent = price;
+            selectedBooking.price = price;
+            selectedBooking.sportName = sportName;
+            selectedBooking.sportId = sportId;
+
+            const scheduleBody = document.getElementById('scheduleBody');
+            scheduleBody.innerHTML = '';
+
+            const days = ["Mon", "Tue", "Wed", "Thu", "Fri"];
+
+            availabilityData.forEach((row, rowIndex) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML += `<td class="p-4 text-left font-semibold text-gray-700">${row.time}</td>`;
+
+                row.slots.forEach((isBooked, colIndex) => {
+                    const day = days[colIndex];
+                    const fullDayName = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"][colIndex];
+                    const cell = document.createElement('td');
+                    cell.className = `p-4 text-center time-slot ${isBooked ? 'booked' : 'available'}`;
+
+                    if (isBooked) {
+                        cell.innerHTML = '<i class="fas fa-times text-red-600"></i>';
+                    } else {
+                        cell.innerHTML = '<i class="fas fa-check text-green-600"></i>';
+                        cell.onclick = () => selectSlot(fullDayName, row.time, cell);
+                    }
+
+                    tr.appendChild(cell);
+                });
+                scheduleBody.appendChild(tr);
+            });
+
+            // Reset modal state
+            document.getElementById('hoursInput').value = 1;
+            document.getElementById('hoursValue').textContent = 1;
+            updateSummary();
+            document.getElementById('selectedSlot').classList.add('hidden');
+            document.getElementById('validationMessage').classList.add('hidden');
+            document.getElementById('confirmBookingBtn').disabled = true;
+            document.getElementById('buttonText').textContent = 'Select a time slot first';
+
+            // Animate modal opening
+            const modal = document.getElementById('bookingModal');
+            const modalContent = document.getElementById('modalContent');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                modalContent.style.transform = 'scale(1)';
+                modalContent.style.opacity = '1';
+            }, 10);
+        }
+
+        function closeBookingModal() {
+            const modal = document.getElementById('bookingModal');
+            const modalContent = document.getElementById('modalContent');
+            modalContent.style.transform = 'scale(0.95)';
+            modalContent.style.opacity = '0';
+            setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 300);
+        }
+
+        window.closeBookingModal = closeBookingModal;
+
+        function selectSlot(day, time, cell) {
+            // Clear previous selection
+            document.querySelectorAll('.time-slot').forEach(slot => {
+                slot.classList.remove('selected');
+            });
+
+            // Set new selection
+            cell.classList.add('selected');
+            selectedBooking.day = day;
+            selectedBooking.time = time;
+
+            // Update UI
+            const slotElement = document.getElementById('selectedSlot');
+            document.getElementById('selectedSlotText').textContent = `${day} at ${time}`;
+            slotElement.classList.remove('hidden');
+
+            document.getElementById('validationMessage').classList.add('hidden');
+            document.getElementById('confirmBookingBtn').disabled = false;
+            document.getElementById('confirmBookingBtn').classList.remove('bg-gradient-to-r', 'from-gray-400', 'to-gray-500');
+            document.getElementById('confirmBookingBtn').classList.add('bg-gradient-to-r', 'from-green-500', 'to-blue-600', 'hover:from-green-600', 'hover:to-blue-700');
+            document.getElementById('buttonText').textContent = 'Confirm Booking';
+
+            updateSummary();
+        }
+
+        function updateSummary() {
+            const hours = parseInt(document.getElementById('hoursInput').value);
+            const price = selectedBooking.price || 0;
+
+            document.getElementById('hoursValue').textContent = hours;
+            document.getElementById('totalCost').textContent = (hours * price).toFixed(2);
+        }
+
+        function confirmBooking() {
+            const hours = document.getElementById('hoursInput').value;
+            const totalCost = document.getElementById('totalCost').textContent;
+
+            fetch(`/book/${selectedBooking.sportId}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    day: selectedBooking.day,
+                    time: selectedBooking.time,
+                    hours: parseInt(hours)
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                const toast = document.getElementById('toast');
+                if (data.success) {
+                    toast.classList.remove('hidden', 'bg-red-500');
+                    toast.classList.add('bg-indigo-500');
+                    toast.innerHTML = `<p class="font-semibold">Booking Confirmed!</p><p class="text-sm">You booked the ${selectedBooking.sportName} on ${selectedBooking.day} at ${selectedBooking.time} for ${hours} hour(s). Total: $${totalCost}.</p>`;
+                    closeBookingModal();
+                } else {
+                    toast.classList.remove('hidden', 'bg-green-500');
+                    toast.classList.add('bg-red-500');
+                    toast.innerHTML = `<p class="font-semibold">Booking Failed!</p><p class="text-sm">${data.message}</p>`;
+                }
+                toast.style.opacity = 1;
+                toast.style.transform = 'translateY(0)';
+
+                setTimeout(() => {
+                    toast.style.opacity = 0;
+                    toast.style.transform = 'translateY(-20px)';
+                    setTimeout(() => toast.classList.add('hidden'), 500);
+                }, 5000);
+            });
+        }
+
+        window.openBookingModal = openBookingModal;
+        window.confirmBooking = confirmBooking;
+        window.updateSummary = updateSummary;
+        window.filterSports = filterSports;
+    </script>
+</body>
+</html>

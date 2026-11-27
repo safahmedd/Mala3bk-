@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Mal3abak Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <header class="bg-gray-800 text-white shadow-lg">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold">
+                Mal<span class="text-red-500">3abak</span> Admin
+            </h1>
+            <nav>
+                <a href="{{ url_for('blocked_users') }}" class="bg-orange-600 px-4 py-2 rounded-lg hover:bg-orange-700 transition duration-300 mr-2">
+                    Blocked Users
+                </a>
+                <a href="{{ url_for('logout') }}" class="bg-red-600 px-4 py-2 rounded-lg hover:bg-red-700 transition duration-300">
+                    Log Out
+                </a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-12">
+        <div class="mb-8">
+            <h2 class="text-4xl font-bold mb-4 text-center text-gray-800">
+                Sports Club <span class="text-red-600">Management</span>
+            </h2>
+            <p class="text-center text-gray-600">Manage users, bookings, and facilities</p>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="mb-4 p-4 rounded-lg {% if category == 'error' %}bg-red-100 text-red-800{% else %}bg-green-100 text-green-800{% endif %}">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-blue-600">{{ stats.total_users }}</h3>
+                <p class="text-gray-600">Total Users</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-green-600">{{ stats.total_players }}</h3>
+                <p class="text-gray-600">Players</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-purple-600">{{ stats.total_coaches }}</h3>
+                <p class="text-gray-600">Coaches</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-orange-600">{{ stats.total_bookings }}</h3>
+                <p class="text-gray-600">Total Bookings</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-red-600">${{ "%.2f"|format(stats.total_revenue) }}</h3>
+                <p class="text-gray-600">Total Revenue</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-purple-600">{{ stats.total_coaching_requests }}</h3>
+                <p class="text-gray-600">Coaching Requests</p>
+            </div>
+            <div class="bg-white p-6 rounded-xl shadow-lg text-center">
+                <h3 class="text-2xl font-bold text-yellow-600">{{ stats.pending_coaching_requests }}</h3>
+                <p class="text-gray-600">Pending Requests</p>
+            </div>
+        </div>
+
+        <!-- Coaching Requests Management -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Coaching Requests</h3>
+                <div class="flex space-x-2">
+                    <select id="coachingStatusFilter" class="px-3 py-2 border rounded-lg text-sm">
+                        <option value="all">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+            </div>
+
+            {% if coaching_requests %}
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-purple-50">
+                        <tr>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">User</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Sport</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Coach</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Requested Date</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Requested Time</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Duration</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Requested</th>
+                            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200" id="coachingRequestsTable">
+                        {% for request in coaching_requests %}
+                        <tr class="coaching-request" data-status="{{ request.status }}">
+                            <td class="px-4 py-4 whitespace-nowrap font-medium">{{ request.user_name }}</td>
+                            <td class="px-4 py-4 whitespace-nowrap text-gray-600">{{ request.user_email }}</td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    {{ request.sport_name }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                {{ request.coach_name or 'Any Coach' }}
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                {{ request.requested_date or 'N/A' }}
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                {{ request.requested_time or 'N/A' }}
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                {{ request.requested_hours }}h
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                    {% if request.status == 'pending' %}bg-yellow-100 text-yellow-800{% elif request.status == 'approved' %}bg-green-100 text-green-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                    {{ request.status.title() }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                {{ request.created_at.strftime('%Y-%m-%d %H:%M') if request.created_at else 'N/A' }}
+                            </td>
+                            <td class="px-4 py-4 whitespace-nowrap space-x-1">
+                                {% if request.status == 'pending' %}
+                                <form action="{{ url_for('approve_coaching_request', request_id=request.id) }}" method="POST" class="inline">
+                                    <button type="submit" class="bg-green-600 text-white px-2 py-1 rounded text-xs hover:bg-green-700 transition duration-200">
+                                        Approve
+                                    </button>
+                                </form>
+                                <form action="{{ url_for('reject_coaching_request', request_id=request.id) }}" method="POST" class="inline">
+                                    <button type="submit" class="bg-red-600 text-white px-2 py-1 rounded text-xs hover:bg-red-700 transition duration-200">
+                                        Reject
+                                    </button>
+                                </form>
+                                {% else %}
+                                <span class="text-gray-400 text-xs">
+                                    {% if request.status == 'approved' %}Approved{% else %}Rejected{% endif %}
+                                </span>
+                                {% endif %}
+                                <form action="{{ url_for('delete_coaching_request', request_id=request.id) }}" method="POST" class="inline"
+                                      onsubmit="return confirm('Delete this coaching request?')">
+                                    <button type="submit" class="bg-gray-600 text-white px-2 py-1 rounded text-xs hover:bg-gray-700 transition duration-200">
+                                        Delete
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-12">
+                <div class="w-16 h-16 mx-auto mb-4 text-gray-400">
+                    <svg fill="currentColor" viewBox="0 0 20 20">
+                        <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+                <h4 class="text-lg font-medium text-gray-900 mb-2">No Coaching Requests</h4>
+                <p class="text-gray-500">Coaching requests from users will appear here.</p>
+            </div>
+            {% endif %}
+        </div>
+
+        <!-- Bookings Timeline & Details -->
+        <div class="bg-white p-6 rounded-xl shadow-lg mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800">Bookings Timeline</h3>
+                <div class="flex space-x-2">
+                    <select id="statusFilter" class="px-3 py-2 border rounded-lg text-sm">
+                        <option value="all">All Status</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                    <select id="sportFilter" class="px-3 py-2 border rounded-lg text-sm">
+                        <option value="all">All Sports</option>
+                        {% for sport in sports %}
+                        <option value="{{ sport.name }}">{{ sport.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <!-- Timeline View -->
+            <div class="relative">
+                <div class="absolute left-8 top-0 bottom-0 w-0.5 bg-gray-300"></div>
+                <div class="space-y-6" id="bookingsTimeline">
+                    {% for booking in bookings %}
+                    <div class="booking-item relative flex items-start space-x-4" data-status="{{ booking.status }}" data-sport="{{ booking.sport_name }}">
+                        <!-- Timeline Dot -->
+                        <div class="relative z-10 flex-shrink-0">
+                            <div class="w-4 h-4 bg-blue-500 rounded-full border-4 border-white shadow"></div>
+                        </div>
+
+                        <!-- Booking Card -->
+                        <div class="flex-grow bg-gray-50 rounded-lg p-4 shadow-sm border-l-4 border-blue-500">
+                            <div class="flex justify-between items-start mb-3">
+                                <div>
+                                    <h4 class="font-semibold text-lg text-gray-800">{{ booking.sport_name }}</h4>
+                                    <p class="text-sm text-gray-600">Booked by: {{ booking.user_name }}</p>
+                                </div>
+                                <div class="text-right">
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium
+                                        {% if booking.status == 'confirmed' %}bg-green-100 text-green-800{% elif booking.status == 'completed' %}bg-blue-100 text-blue-800{% else %}bg-red-100 text-red-800{% endif %}">
+                                        {{ booking.status.title() }}
+                                    </span>
+                                    <p class="text-lg font-bold text-green-600 mt-1">${{ "%.2f"|format(booking.total_cost) }}</p>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-3">
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-5 h-5 text-blue-500">
+                                        <svg fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Date</p>
+                                        <p class="font-medium">{{ booking.day }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-5 h-5 text-blue-500">
+                                        <svg fill="currentColor" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clip-rule="evenodd"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Time & Duration</p>
+                                        <p class="font-medium">{{ booking.time }} ({{ booking.hours }}h)</p>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center space-x-2">
+                                    <div class="w-5 h-5 text-blue-500">
+                                        <svg fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M8.433 7.418c.155-.103.346-.196.567-.267v1.698a2.305 2.305 0 01-.567-.267C8.07 8.34 8 8.114 8 8c0-.114.07-.34.433-.582zM11 12.849v-1.698c.22.071.412.164.567.267.364.243.433.468.433.582 0 .114-.07.34-.433.582a2.305 2.305 0 01-.567.267z"></path>
+                                            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-13a1 1 0 10-2 0v.092a4.535 4.535 0 00-1.676.662C6.602 6.234 6 7.009 6 8c0 .99.602 1.765 1.324 2.246.48.32 1.054.545 1.676.662v1.941c-.391-.127-.68-.317-.843-.504a1 1 0 10-1.51 1.31c.562.649 1.413 1.076 2.353 1.253V15a1 1 0 102 0v-.092a4.535 4.535 0 001.676-.662C13.398 13.766 14 12.991 14 12c0-.99-.602-1.765-1.324-2.246A4.535 4.535 0 0011 9.092V7.151c.391.127.68.317.843.504a1 1 0 101.511-1.31c-.563-.649-1.413-1.076-2.354-1.253V5z" clip-rule="evenodd"></path>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <p class="text-xs text-gray-500">Booked On</p>
+                                        <p class="font-medium">{{ booking.created_at.strftime('%Y-%m-%d %H:%M') if booking.created_at else 'N/A' }}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Action Buttons -->
+                            <div class="flex space-x-2 pt-3 border-t border-gray-200">
+                                <button class="px-3 py-1 bg-blue-500 text-white text-xs rounded hover:bg-blue-600 transition duration-200">
+                                    View Details
+                                </button>
+                                {% if booking.status == 'confirmed' %}
+                                <form action="{{ url_for('complete_booking', booking_id=booking.id) }}" method="POST" class="inline">
+                                    <button type="submit" class="px-3 py-1 bg-green-500 text-white text-xs rounded hover:bg-green-600 transition duration-200">
+                                        Mark Complete
+                                    </button>
+                                </form>
+                                <button class="px-3 py-1 bg-red-500 text-white text-xs rounded hover:bg-red-600 transition duration-200">
+                                    Cancel Booking
+                                </button>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+
+                {% if not bookings %}
+                <div class="text-center py-12">
+                    <div class="w-16 h-16 mx-auto mb-4 text-gray-400">
+                        <svg fill="currentColor" viewBox="0 0 20 20">
+                            <path fill-rule="evenodd" d="M6 2a1 1 0 00-1 1v1H4a2 2 0 00-2 2v10a2 2 0 002 2h12a2 2 0 002-2V6a2 2 0 00-2-2h-1V3a1 1 0 10-2 0v1H7V3a1 1 0 00-1-1zm0 5a1 1 0 000 2h8a1 1 0 100-2H6z" clip-rule="evenodd"></path>
+                        </svg>
+                    </div>
+                    <h4 class="text-lg font-medium text-gray-900 mb-2">No Bookings Yet</h4>
+                    <p class="text-gray-500">Bookings will appear here as users make reservations.</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <!-- Users Management -->
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-2xl font-bold mb-4 text-gray-800">Users Management</h3>
+
+                <!-- Add New User Form -->
+                <form action="{{ url_for('add_user') }}" method="POST" class="mb-6 p-6 bg-white/80 backdrop-blur-sm rounded-2xl shadow-xl border border-white/20">
+                    <div class="flex items-center gap-3 mb-6">
+                        <i class="fas fa-user-plus text-2xl text-purple-600"></i>
+                        <h4 class="text-xl font-bold text-gray-800">Add New User</h4>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-user mr-1"></i>Full Name
+                            </label>
+                            <input type="text" name="name" placeholder="Enter full name" required
+                                   class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-envelope mr-1"></i>Email
+                            </label>
+                            <input type="email" name="email" placeholder="Enter email address" required
+                                   class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-lock mr-1"></i>Password
+                            </label>
+                            <input type="password" name="password" placeholder="Enter password" required
+                                   class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-phone mr-1"></i>Phone
+                            </label>
+                            <input type="tel" name="phone" placeholder="Enter phone number" required
+                                   class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none transition-all">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-user-tag mr-1"></i>Role
+                            </label>
+                            <select name="role" id="userRole" required
+                                    class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none transition-all">
+                                <option value="player">👤 Player</option>
+                                <option value="coach">🏃‍♂️ Coach</option>
+                                <option value="admin">👑 Admin</option>
+                            </select>
+                        </div>
+                        <div class="space-y-2 job-field" id="jobField" style="display: none;">
+                            <label class="block text-sm font-medium text-gray-700">
+                                <i class="fas fa-dumbbell mr-1"></i>Specialized Sport
+                            </label>
+                            <select name="job" class="w-full p-3 border border-gray-300 rounded-xl focus:ring-2 focus:ring-purple-300 focus:border-purple-400 outline-none transition-all">
+                                <option value="">Select a sport specialization</option>
+                                {% for sport in sports %}
+                                <option value="{{ sport.name }}">{{ sport.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="mt-6 flex justify-end">
+                        <button type="submit" class="bg-gradient-to-r from-green-500 to-emerald-600 text-white px-8 py-3 rounded-xl font-semibold hover:from-green-600 hover:to-emerald-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                            <i class="fas fa-plus mr-2"></i>Add User
+                        </button>
+                    </div>
+                </form>
+
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Role</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Created</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            {% for user in users %}
+                            <tr>
+                                <td class="px-4 py-4 whitespace-nowrap">{{ user.name }}</td>
+                                <td class="px-4 py-4 whitespace-nowrap">{{ user.email }}</td>
+                                <td class="px-4 py-4 whitespace-nowrap">
+                                    {% if user.email == 'admin@test.com' %}
+                                        <span class="px-2 inline-flex text-xs leading-5 font-semibold rounded-full bg-red-100 text-red-800">
+                                            Admin (Main)
+                                        </span>
+                                    {% else %}
+                                        <form action="{{ url_for('update_user_role', user_id=user.id) }}" method="POST" class="inline">
+                                            <select name="role" onchange="this.form.submit()"
+                                                    class="text-xs p-1 rounded border
+                                                    {% if user.role == 'admin' %}bg-red-100 text-red-800{% elif user.role == 'coach' %}bg-blue-100 text-blue-800{% else %}bg-green-100 text-green-800{% endif %}">
+                                                <option value="player" {% if user.role == 'player' %}selected{% endif %}>Player</option>
+                                                <option value="coach" {% if user.role == 'coach' %}selected{% endif %}>Coach</option>
+                                                <option value="admin" {% if user.role == 'admin' %}selected{% endif %}>Admin</option>
+                                            </select>
+                                        </form>
+                                    {% endif %}
+                                </td>
+                                <td class="px-4 py-4 whitespace-nowrap text-sm text-gray-600">
+                                    {{ user.created_at.strftime('%Y-%m-%d') if user.created_at else 'N/A' }}
+                                </td>
+                                <td class="px-4 py-4 whitespace-nowrap space-x-1">
+                                    {% if user.email == 'admin@test.com' %}
+                                        <span class="text-gray-400 text-sm">Main Admin</span>
+                                    {% elif user.id == current_user.id %}
+                                        <span class="text-gray-400 text-sm">Current User</span>
+                                    {% else %}
+                                    <form action="{{ url_for('reset_user_password', user_id=user.id) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Reset password to default?')">
+                                        <button type="submit" class="text-blue-600 hover:text-blue-900 text-xs">Reset Pwd</button>
+                                    </form>
+                                    {% if user.blocked %}
+                                    <form action="{{ url_for('unblock_user', user_id=user.id) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Unblock this user?')">
+                                        <button type="submit" class="text-green-600 hover:text-green-900 text-xs">Unblock</button>
+                                    </form>
+                                    {% else %}
+                                    <form action="{{ url_for('block_user', user_id=user.id) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Block this user? They will not be able to login.')">
+                                        <button type="submit" class="text-orange-600 hover:text-orange-900 text-xs">Block</button>
+                                    </form>
+                                    {% endif %}
+                                    <form action="{{ url_for('delete_user', user_id=user.id) }}" method="POST" class="inline"
+                                          onsubmit="return confirm('Are you sure you want to delete this user?')">
+                                        <button type="submit" class="text-red-600 hover:text-red-900 text-xs">Delete</button>
+                                    </form>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Sports Management -->
+            <div class="bg-white p-6 rounded-xl shadow-lg">
+                <h3 class="text-2xl font-bold mb-4 text-gray-800">Sports Facilities</h3>
+
+                <!-- Add Sport Form -->
+                <form action="{{ url_for('add_sport') }}" method="POST" enctype="multipart/form-data" class="mb-6 p-4 bg-gray-50 rounded-lg">
+                    <h4 class="text-lg font-semibold mb-3">Add New Sport</h4>
+                    <div class="grid grid-cols-1 gap-3">
+                        <input type="text" name="name" placeholder="Sport Name" required class="p-2 border rounded">
+                        <input type="text" name="description" placeholder="Description" required class="p-2 border rounded">
+                        <input type="number" name="price" step="0.01" placeholder="Price per hour" required class="p-2 border rounded">
+                        <div class="flex items-center space-x-2">
+                            <input type="file" name="image" accept="image/*" class="p-2 border rounded flex-1">
+                            <span class="text-sm text-gray-500">PNG, JPG, JPEG, GIF (Max 16MB)</span>
+                        </div>
+                        <button type="submit" class="bg-blue-600 text-white p-2 rounded hover:bg-blue-700">Add Sport</button>
+                    </div>
+                </form>
+
+                <!-- Sports List -->
+                <div class="space-y-3">
+                    {% for sport in sports %}
+                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                        <div class="flex items-center space-x-3">
+                            <img src="{% if sport.image_filename %}{{ url_for('uploaded_file', filename=sport.image_filename) }}{% else %}https://placehold.co/48x48/e5e7eb/6b7280?text=No+Image{% endif %}" alt="{{ sport.name }}" class="w-12 h-12 rounded object-cover"
+                                 onerror="this.src='https://placehold.co/48x48/e5e7eb/6b7280?text=No+Image'">
+                            <div>
+                                <h4 class="font-semibold">{{ sport.name }}</h4>
+                                <p class="text-sm text-gray-600">${{ sport.price }}/hour</p>
+                            </div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <a href="{{ url_for('edit_sport', sport_id=sport.id) }}" class="text-blue-600 hover:text-blue-900">Edit</a>
+                            <form action="{{ url_for('delete_sport', sport_id=sport.id) }}" method="POST" class="inline"
+                                  onsubmit="return confirm('Are you sure you want to delete this sport?')">
+                                <button type="submit" class="text-red-600 hover:text-red-900">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+
+    </main>
+
+    <script>
+        // Filter functionality for bookings timeline
+        document.getElementById('statusFilter').addEventListener('change', filterBookings);
+        document.getElementById('sportFilter').addEventListener('change', filterBookings);
+
+        function filterBookings() {
+            const statusFilter = document.getElementById('statusFilter').value;
+            const sportFilter = document.getElementById('sportFilter').value;
+            const bookingItems = document.querySelectorAll('.booking-item');
+
+            bookingItems.forEach(item => {
+                const status = item.dataset.status;
+                const sport = item.dataset.sport;
+                const statusMatch = statusFilter === 'all' || status === statusFilter;
+                const sportMatch = sportFilter === 'all' || sport === sportFilter;
+
+                if (statusMatch && sportMatch) {
+                    item.style.display = 'flex';
+                } else {
+                    item.style.display = 'none';
+                }
+            });
+        }
+
+        // Filter functionality for coaching requests
+        document.getElementById('coachingStatusFilter').addEventListener('change', filterCoachingRequests);
+
+        function filterCoachingRequests() {
+            const statusFilter = document.getElementById('coachingStatusFilter').value;
+            const requestRows = document.querySelectorAll('.coaching-request');
+
+            requestRows.forEach(row => {
+                const status = row.dataset.status;
+                const statusMatch = statusFilter === 'all' || status === statusFilter;
+
+                if (statusMatch) {
+                    row.style.display = 'table-row';
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+        }
+
+        // Add some animation to timeline items
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Initially hide timeline items and observe them
+        document.querySelectorAll('.booking-item').forEach(item => {
+            item.style.opacity = '0';
+            item.style.transform = 'translateY(20px)';
+            item.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+            observer.observe(item);
+        });
+
+        // Toggle job field visibility based on role selection
+        document.getElementById('userRole').addEventListener('change', function() {
+            const jobField = document.getElementById('jobField');
+            if (this.value === 'coach') {
+                jobField.style.display = 'block';
+                jobField.querySelector('input').required = true;
+            } else {
+                jobField.style.display = 'none';
+                jobField.querySelector('input').required = false;
+            }
+        });
+    </script>
+</body>
+</html>

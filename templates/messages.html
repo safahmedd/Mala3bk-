@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Messages - Professional Training Management</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .dashboard-bg {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .message-card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .message-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .message-card.unread {
+            border-left: 4px solid #3b82f6;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(59, 130, 246, 0.05));
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <header class="bg-gradient-to-r from-gray-900 to-gray-800 text-white shadow-2xl">
+        <div class="container mx-auto px-6 py-6">
+            <div class="flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <div class="w-12 h-12 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full flex items-center justify-center">
+                        <i class="fas fa-envelope text-xl text-white"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-3xl font-black">
+                            Mal<span class="bg-gradient-to-r from-purple-400 to-pink-400 bg-clip-text text-transparent">3abak</span> Messages
+                        </h1>
+                        <p class="text-gray-300 text-sm">Communication Center</p>
+                    </div>
+                </div>
+                <nav class="flex items-center space-x-4">
+                    <div class="text-right">
+                        <p class="text-sm text-gray-300">Welcome back,</p>
+                        <p class="font-semibold text-white">{{ current_user.name }}</p>
+                    </div>
+                    <a href="{% if current_user.role == 'coach' %}{{ url_for('coach_dashboard') }}{% else %}{{ url_for('player_dashboard') }}{% endif %}" class="bg-gradient-to-r from-blue-500 to-purple-600 px-6 py-3 rounded-xl font-semibold hover:from-blue-600 hover:to-purple-700 transition-all duration-300 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <main class="dashboard-bg min-h-screen">
+        <div class="container mx-auto px-6 py-16">
+            <!-- Hero Section -->
+            <div class="text-center mb-16">
+                <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-r from-blue-500 to-purple-500 rounded-full mb-6">
+                    <i class="fas fa-comments text-3xl text-white"></i>
+                </div>
+                <h2 class="text-6xl font-black text-gray-800 mb-4">
+                    Your <span class="bg-gradient-to-r from-blue-600 to-purple-600 bg-clip-text text-transparent">Messages</span>
+                </h2>
+                <p class="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+                    Stay connected with your coaches and players through our secure messaging system.
+                </p>
+            </div>
+
+            <!-- Messages Section -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Received Messages -->
+                <div class="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/20">
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-14 h-14 bg-gradient-to-r from-green-500 to-teal-500 rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-inbox text-2xl text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-3xl font-bold text-gray-800">Inbox</h3>
+                                <p class="text-gray-600">Messages from coaches and players</p>
+                            </div>
+                        </div>
+                        <div class="bg-gradient-to-r from-green-100 to-teal-100 px-4 py-2 rounded-full">
+                            <span class="font-bold text-green-800">{{ received_messages|length }} Messages</span>
+                        </div>
+                    </div>
+
+                    {% if received_messages %}
+                    <div class="space-y-4">
+                        {% for message in received_messages %}
+                        <a href="{{ url_for('view_message', message_id=message.id) }}" class="message-card block p-6 rounded-2xl {% if not message.is_read %}unread{% endif %}">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-blue-500 to-purple-600 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-user text-white"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-800">{{ message.sender.name }}</h4>
+                                        <p class="text-sm text-gray-600">{{ message.sender.email }}</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">{{ message.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                    {% if not message.is_read %}
+                                    <span class="inline-block w-3 h-3 bg-blue-500 rounded-full"></span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            <h5 class="font-semibold text-gray-800 mb-2">{{ message.subject }}</h5>
+                            <p class="text-gray-600 text-sm line-clamp-2">{{ message.content[:100] }}{% if message.content|length > 100 %}...{% endif %}</p>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-16">
+                        <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-inbox text-4xl text-gray-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-700 mb-2">No Messages</h3>
+                        <p class="text-gray-500">You haven't received any messages yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+
+                <!-- Sent Messages -->
+                <div class="bg-white/80 backdrop-blur-sm rounded-3xl shadow-2xl p-8 border border-white/20">
+                    <div class="flex items-center justify-between mb-8">
+                        <div class="flex items-center space-x-4">
+                            <div class="w-14 h-14 bg-gradient-to-r from-blue-500 to-indigo-500 rounded-2xl flex items-center justify-center">
+                                <i class="fas fa-paper-plane text-2xl text-white"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-3xl font-bold text-gray-800">Sent</h3>
+                                <p class="text-gray-600">Messages you've sent</p>
+                            </div>
+                        </div>
+                        <div class="bg-gradient-to-r from-blue-100 to-indigo-100 px-4 py-2 rounded-full">
+                            <span class="font-bold text-blue-800">{{ sent_messages|length }} Messages</span>
+                        </div>
+                    </div>
+
+                    {% if sent_messages %}
+                    <div class="space-y-4">
+                        {% for message in sent_messages %}
+                        <a href="{{ url_for('view_message', message_id=message.id) }}" class="message-card block p-6 rounded-2xl">
+                            <div class="flex items-start justify-between mb-3">
+                                <div class="flex items-center space-x-3">
+                                    <div class="w-10 h-10 bg-gradient-to-r from-purple-500 to-pink-600 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-user text-white"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="font-bold text-gray-800">To: {{ message.receiver.name }}</h4>
+                                        <p class="text-sm text-gray-600">{{ message.receiver.email }}</p>
+                                    </div>
+                                </div>
+                                <div class="text-right">
+                                    <p class="text-sm text-gray-500">{{ message.created_at.strftime('%Y-%m-%d %H:%M') }}</p>
+                                </div>
+                            </div>
+                            <h5 class="font-semibold text-gray-800 mb-2">{{ message.subject }}</h5>
+                            <p class="text-gray-600 text-sm line-clamp-2">{{ message.content[:100] }}{% if message.content|length > 100 %}...{% endif %}</p>
+                        </a>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-16">
+                        <div class="w-24 h-24 bg-gray-200 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-paper-plane text-4xl text-gray-400"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-700 mb-2">No Sent Messages</h3>
+                        <p class="text-gray-500">You haven't sent any messages yet.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="mt-12 text-center">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6">Quick Actions</h3>
+                <div class="flex flex-wrap justify-center gap-4">
+                    <a href="{% if current_user.role == 'coach' %}{{ url_for('coach_dashboard') }}{% else %}{{ url_for('player_dashboard') }}{% endif %}" class="glow-effect bg-gradient-to-r from-purple-500 to-pink-500 text-white px-8 py-4 rounded-2xl font-semibold hover:from-purple-600 hover:to-pink-600 transition-all duration-300 shadow-lg hover:shadow-xl">
+                        <i class="fas fa-tachometer-alt mr-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // Add smooth scroll animations
+        const observerOptions = {
+            threshold: 0.1,
+            rootMargin: '0px 0px -50px 0px'
+        };
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.style.opacity = '1';
+                    entry.target.style.transform = 'translateY(0)';
+                }
+            });
+        }, observerOptions);
+
+        // Initially hide elements and observe them
+        document.querySelectorAll('.message-card').forEach(card => {
+            card.style.opacity = '0';
+            card.style.transform = 'translateY(30px)';
+            card.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
+            observer.observe(card);
+        });
+    </script>
+</body>
+</html>

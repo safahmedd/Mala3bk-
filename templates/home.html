@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mal3abak - Join Now</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .carousel-track {
+            display: flex;
+            transition: transform 0.5s ease-in-out;
+        }
+        .carousel-item {
+            flex: 0 0 100%;
+        }
+        .register-btn-style {
+            background: linear-gradient(90deg, #ff4b2b, #ff416c);
+            transition: all 0.3s ease;
+        }
+        .register-btn-style:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 15px 30px rgba(255, 65, 108, 0.4);
+            filter: brightness(1.1);
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(-20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.3s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="text-gray-900">
+
+    <header class="bg-white shadow-lg sticky top-0 z-50 border-t-4 border-red-500">
+        <div class="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 class="text-3xl font-extrabold text-gray-800 tracking-wider">
+                Mal<span class="text-red-600">3abak</span>
+            </h1>
+            <div>
+                {% if current_user.is_authenticated %}
+                    <span class="text-gray-700 mr-4">Welcome, {{ current_user.name }}!</span>
+                    {% if current_user.role == 'admin' %}
+                        <a href="{{ url_for('admin_dashboard') }}" class="bg-blue-600 text-white px-4 py-2 rounded-full font-semibold hover:bg-blue-700 transition duration-300 mr-2">
+                            Admin Dashboard
+                        </a>
+                    {% endif %}
+                    <a href="{{ url_for('logout') }}" class="bg-red-500 text-white px-4 py-2 rounded-full font-semibold hover:bg-red-600 transition duration-300">
+                        Logout
+                    </a>
+                {% else %}
+                    <button onclick="openModal()" class="bg-red-500 text-white px-5 py-2 rounded-full font-semibold hover:bg-red-600 transition duration-300 shadow-md hidden sm:block">
+                        Member Login / Sign Up
+                    </button>
+                {% endif %}
+            </div>
+        </div>
+    </header>
+
+    <section class="text-center py-24 bg-cover bg-center" style="background-image: url('../static/assets/club.jpg');">
+        <div class="container mx-auto px-4 max-w-4xl bg-black bg-opacity-60 p-8 rounded-xl backdrop-blur-sm">
+            <h2 class="text-6xl font-black mb-4 text-white uppercase">
+                Unleash Your Potential
+            </h2>
+            <p class="text-xl text-gray-200 leading-relaxed mb-8">
+                Mal3abak offers state-of-the-art facilities and personalized training programs designed for success. Whether you're aiming for strength, endurance, or a healthier lifestyle, your journey starts here.
+            </p>
+            {% if not current_user.is_authenticated %}
+                <button onclick="openModal()" class="register-btn-style text-white text-xl font-bold px-10 py-3 rounded-full shadow-xl">
+                    Join Us Today
+                </button>
+            {% else %}
+                <a href="{% if current_user.role == 'player' %}{{ url_for('player_dashboard') }}{% else %}{{ url_for('coach_dashboard') }}{% endif %}"
+                   class="register-btn-style text-white text-xl font-bold px-10 py-3 rounded-full shadow-xl inline-block">
+                    Go to Dashboard
+                </a>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="py-16 bg-gray-100">
+        <div class="container mx-auto px-4">
+            <h3 class="text-4xl font-bold text-center mb-10 text-gray-800">
+                Our Facilities & Training Zones
+            </h3>
+            <div class="relative overflow-hidden rounded-xl shadow-2xl border-4 border-white">
+                <div id="carouselTrack" class="carousel-track">
+                    <div class="carousel-item">
+                        <img src="../static/assets/tennis.jpg" alt="tennis" class="w-full h-[350px] md:h-[550px] object-cover">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="../static/assets/basketball.jpg" alt="Basketball Court" class="w-full h-[350px] md:h-[550px] object-cover">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="../static/assets/swimming.jpg" alt="Swimming Pool" class="w-full h-[350px] md:h-[550px] object-cover">
+                    </div>
+                    <div class="carousel-item">
+                        <img src="../static/assets/yoga.jpg" alt="Yoga" class="w-full h-[350px] md:h-[550px] object-cover">
+                    </div>
+                </div>
+
+                <button id="prevBtn" class="absolute top-1/2 left-4 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-3 rounded-full hover:bg-opacity-75 transition duration-300">
+                    &#10094; </button>
+                <button id="nextBtn" class="absolute top-1/2 right-4 transform -translate-y-1/2 bg-black bg-opacity-50 text-white p-3 rounded-full hover:bg-opacity-75 transition duration-300">
+                    &#10095; </button>
+            </div>
+        </div>
+    </section>
+
+    <section class="py-16 bg-white">
+        <div class="container mx-auto px-4 text-center">
+            <h3 class="text-4xl font-bold mb-8 text-red-600">
+                Our Core Programs
+            </h3>
+            <div class="flex flex-wrap justify-center gap-4">
+                <span class="bg-red-500 text-white text-lg font-medium px-6 py-3 rounded-full shadow-lg hover:bg-red-600 cursor-pointer transition transform hover:scale-105">
+                    Cardio & HIIT
+                </span>
+                <span class="bg-indigo-500 text-white text-lg font-medium px-6 py-3 rounded-full shadow-lg hover:bg-indigo-600 cursor-pointer transition transform hover:scale-105">
+                    Strength Training
+                </span>
+                <span class="bg-yellow-500 text-gray-900 text-lg font-medium px-6 py-3 rounded-full shadow-lg hover:bg-yellow-600 cursor-pointer transition transform hover:scale-105">
+                    Group Classes
+                </span>
+                <span class="bg-green-500 text-white text-lg font-medium px-6 py-3 rounded-full shadow-lg hover:bg-green-600 cursor-pointer transition transform hover:scale-105">
+                    Swimming
+                </span>
+                <span class="bg-purple-500 text-white text-lg font-medium px-6 py-3 rounded-full shadow-lg hover:bg-purple-600 cursor-pointer transition transform hover:scale-105">
+                    Personal Coaching
+                </span>
+            </div>
+        </div>
+    </section>
+
+    <footer class="py-20 bg-gray-900 text-white text-center">
+        <div class="container mx-auto px-4">
+            <h3 class="text-4xl font-bold mb-6">
+                Ready to make a change?
+            </h3>
+            {% if not current_user.is_authenticated %}
+                <button onclick="openModal()"
+                        class="register-btn-style text-white text-2xl font-extrabold px-12 py-4 rounded-full shadow-2xl">
+                    Sign Up Now
+                </button>
+            {% else %}
+                <a href="{% if current_user.role == 'player' %}{{ url_for('player_dashboard') }}{% else %}{{ url_for('coach_dashboard') }}{% endif %}"
+                   class="register-btn-style text-white text-2xl font-extrabold px-12 py-4 rounded-full shadow-2xl inline-block">
+                    Go to Dashboard
+                </a>
+            {% endif %}
+        </div>
+    </footer>
+
+    <div id="registrationModal" class="fixed inset-0 bg-gray-900 bg-opacity-80 flex items-center justify-center z-[100] hidden">
+        <div class="bg-white p-8 md:p-10 rounded-2xl shadow-2xl w-full max-w-lg mx-4 animate-fadeIn relative">
+            <button onclick="closeModal()"
+                    class="absolute top-4 right-4 text-gray-500 hover:text-gray-800 text-3xl transition font-light">&times;</button>
+
+            <h4 class="text-3xl font-bold mb-6 text-center text-red-600 border-b pb-2">
+                Member Registration & Login
+            </h4>
+
+            <form id="registrationForm" action="{{ url_for('register') }}" method="POST">
+                <div class="mb-4">
+                    <label for="name" class="block text-sm font-semibold text-gray-700 mb-1">Full Name</label>
+                    <input type="text" id="name" name="name" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150"
+                           placeholder="Enter your full name">
+                </div>
+
+                <div class="mb-4">
+                    <label for="userRoleInput" class="block text-sm font-semibold text-gray-700 mb-1">I am a...</label>
+                    <select id="userRoleInput" name="role" required
+                            class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150">
+                        <option value="" disabled selected>Select your role</option>
+                        <option value="coach">Coach / Trainer</option>
+                        <option value="player">Player / Trainee</option>
+                    </select>
+                </div>
+
+                <div class="mb-4">
+                    <label for="phone" class="block text-sm font-semibold text-gray-700 mb-1">Phone Number</label>
+                    <input type="tel" id="phone" name="phone" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150"
+                           placeholder="(e.g., 555-123-4567)">
+                </div>
+
+                <div class="mb-4">
+                    <label for="email" class="block text-sm font-semibold text-gray-700 mb-1">Email Address</label>
+                    <input type="email" id="email" name="email" required
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150"
+                           placeholder="your.email@example.com">
+                </div>
+
+                <div class="mb-6">
+                    <label for="password" class="block text-sm font-semibold text-gray-700 mb-1">Password</label>
+                    <input type="password" id="password" name="password" required minlength="6"
+                           class="w-full p-3 border border-gray-300 rounded-lg focus:ring-red-500 focus:border-red-500 transition duration-150"
+                           placeholder="Create a secure password">
+                </div>
+
+                <button type="submit"
+                        class="w-full register-btn-style text-white p-3 rounded-lg font-bold text-lg hover:opacity-90 transition duration-300 shadow-xl">
+                    Register / Log In
+                </button>
+            </form>
+
+            <div class="mt-4 text-center">
+                <a href="{{ url_for('login') }}" class="text-blue-600 hover:text-blue-800">Already have an account? Login here</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Carousel Logic
+        const carouselTrack = document.getElementById('carouselTrack');
+        const carouselItems = document.querySelectorAll('.carousel-item');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const totalItems = carouselItems.length;
+        let currentIndex = 0;
+
+        function updateCarousel() {
+            const offset = -currentIndex * 100;
+            carouselTrack.style.transform = `translateX(${offset}%)`;
+        }
+
+        nextBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % totalItems;
+            updateCarousel();
+        });
+
+        prevBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex - 1 + totalItems) % totalItems;
+            updateCarousel();
+        });
+
+        setInterval(() => {
+            currentIndex = (currentIndex + 1) % totalItems;
+            updateCarousel();
+        }, 4000);
+
+        // Modal Logic
+        const registrationModal = document.getElementById('registrationModal');
+
+        function openModal() {
+            registrationModal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            registrationModal.classList.add('hidden');
+            document.getElementById('registrationForm').reset();
+        }
+
+        window.openModal = openModal;
+        window.closeModal = closeModal;
+    </script>
+</body>
+</html>
